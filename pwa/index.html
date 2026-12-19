@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TDCM App — Quản Lý &amp; Sáng Kiến</title>
+  <meta name="description" content="Ứng dụng quản lý công việc, duyệt nhanh và ghi ý tưởng 1 chạm.">
+  <meta name="theme-color" content="#4285F4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TDCM App">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4285F4;
+      --primary-dark: #1A4B9F;
+      --primary-mid: #2A64D2;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --danger-border: #FECACA;
+      --warn: #B45309;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --ok: #15803D;
+      --ok-bg: #F0FDF4;
+      --ok-border: #BBF7D0;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-float: 0 12px 32px rgba(26, 75, 159, 0.28), 0 2px 8px rgba(15, 23, 42, 0.12);
+      --shadow-card: 0 20px 50px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 16px;
+      min-width: 0;
+    }
+
+    /* Fullscreen App Shell */
+    .pwa-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .pwa-frame-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg);
+      z-index: 10;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .pwa-frame-loader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .pwa-loader-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(26, 75, 159, 0.18);
+    }
+
+    .pwa-loader-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--primary-dark);
+      letter-spacing: -0.01em;
+    }
+
+    .pwa-loader-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #DBEAFE;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: pwaSpin 0.8s linear infinite;
+    }
+
+    @keyframes pwaSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    #tdcmAppFrame {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      height: 100dvh;
+      border: none;
+      display: block;
+      background: var(--bg);
+    }
+
+    /* Floating Action Group */
+    .pwa-fab-group {
+      position: fixed;
+      right: max(16px, var(--safe-right));
+      bottom: max(16px, var(--safe-bottom));
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .pwa-install-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid #DBEAFE;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--primary-dark);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pwa-install-pill:active {
+      transform: scale(0.96);
+    }
+
+    .pwa-fab {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #FFFFFF;
+      box-shadow: var(--shadow-float);
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .pwa-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(26, 75, 159, 0.34);
+    }
+
+    .pwa-fab:active {
+      transform: scale(0.94);
+    }
+
+    .pwa-fab-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #EF4444;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+    }
+
+    /* Overlay & Quick Capture Drawer */
+    .pwa-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.44);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .pwa-drawer-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .pwa-drawer-panel {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-card);
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .pwa-drawer-overlay.is-open .pwa-drawer-panel {
+      transform: translateX(0);
+    }
+
+    .pwa-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(16px + var(--safe-top)) 18px 14px;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .pwa-drawer-title {
+      margin: 0;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .pwa-drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pwa-icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease;
+    }
+
+    .pwa-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .pwa-drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .pwa-drawer-footer {
+      padding: 12px 18px calc(16px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Pending offline queue banner */
+    .pwa-pending-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .pwa-pending-retry {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #F59E0B;
+      background: #FFFFFF;
+      color: #92400E;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Recorder Box */
+    .pwa-rec-card {
+      border: 1px solid #DBEAFE;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #F0F6FF 0%, #FFFFFF 100%);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pwa-rec-btn {
+      width: 100%;
+      min-height: 54px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(66, 133, 244, 0.28);
+      touch-action: manipulation;
+      transition: transform 0.14s ease, background 0.18s ease;
+    }
+
+    .pwa-rec-btn:active {
+      transform: scale(0.98);
+    }
+
+    .pwa-rec-btn.is-recording {
+      background: linear-gradient(135deg, #B91C1C 0%, #EF4444 100%);
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.34);
+      animation: pwaPulseBtn 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pwaPulseBtn {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.9; }
+    }
+
+    .pwa-rec-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pwa-rec-timer {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+      min-width: 58px;
+    }
+
+    .pwa-rec-timer.is-recording {
+      color: #DC2626;
+    }
+
+    .pwa-level-bars {
+      flex: 1;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .pwa-level-bar {
+      width: 5px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--primary);
+      opacity: 0.35;
+      transition: height 0.08s ease, opacity 0.08s ease;
+    }
+
+    .pwa-rec-status.is-recording .pwa-level-bar {
+      background: #EF4444;
+      opacity: 0.9;
+    }
+
+    .pwa-rec-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pwa-rec-preview-wrap audio {
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+    }
+
+    .pwa-rec-mini-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pwa-ghost-btn {
+      flex: 1;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .pwa-ghost-btn:hover {
+      background: #F8FAFC;
+    }
+
+    .pwa-ghost-btn.is-danger {
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    /* Form Fields */
+    .pwa-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .pwa-label {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .pwa-input,
+    .pwa-select,
+    .pwa-textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pwa-input:focus,
+    .pwa-select:focus,
+    .pwa-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.16);
+    }
+
+    .pwa-textarea {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    /* Image Attachment */
+    .pwa-attach-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pwa-attach-label {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1.5px dashed #93C5FD;
+      border-radius: var(--radius-sm);
+      background: #F8FBFF;
+      color: var(--primary-dark);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pwa-attach-label:hover {
+      background: #EFF6FF;
+      border-color: var(--primary);
+    }
+
+    .pwa-img-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pwa-img-item {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #F1F5F9;
+    }
+
+    .pwa-img-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pwa-img-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    /* Buttons & Alerts */
+    .pwa-btn-primary {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(66, 133, 244, 0.25);
+      touch-action: manipulation;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+
+    .pwa-btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .pwa-btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .pwa-btn-secondary {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid #DBEAFE;
+      border-radius: 12px;
+      background: #EFF6FF;
+      color: var(--primary-dark);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      touch-action: manipulation;
+    }
+
+    .pwa-btn-secondary:hover {
+      background: #DBEAFE;
+    }
+
+    .pwa-local-alert {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .pwa-local-alert.is-error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+    }
+
+    .pwa-local-alert.is-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+    }
+
+    .pwa-local-alert.is-ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok);
+    }
+
+    .pwa-local-alert.is-info {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary-dark);
+    }
+
+    /* Soft Notification Prompt Card */
+    .pwa-noti-card {
+      position: fixed;
+      left: max(16px, var(--safe-left));
+      right: max(16px, var(--safe-right));
+      bottom: calc(max(16px, var(--safe-bottom)) + 68px);
+      max-width: 400px;
+      margin-left: auto;
+      z-index: 950;
+      background: #FFFFFF;
+      border: 1px solid #DBEAFE;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pwa-noti-copy {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .pwa-noti-check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .pwa-noti-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .pwa-noti-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .pwa-noti-btns .pwa-btn-primary,
+    .pwa-noti-btns .pwa-ghost-btn {
+      flex: 1;
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    /* iOS Guide Modal */
+    .pwa-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .pwa-modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #FFFFFF;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .pwa-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #FFFFFF;
+    }
+
+    .pwa-modal-head h3 {
+      margin: 0;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .pwa-modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pwa-ios-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+    }
+
+    .pwa-ios-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pwa-ios-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    /* Toast */
+    .pwa-toast {
+      position: fixed;
+      left: 50%;
+      top: calc(18px + var(--safe-top));
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 1300;
+      max-width: calc(100vw - 32px);
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: #0F172A;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      text-align: center;
+    }
+
+    .pwa-toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pwa-toast.is-ok {
+      background: #15803D;
+    }
+
+    .pwa-toast.is-error {
+      background: #B91C1C;
+    }
+
+    .pwa-hidden {
+      display: none !important;
+    }
+
+    /* Mobile bottom sheet layout */
+    @media (max-width: 768px) {
+      .pwa-drawer-overlay {
+        align-items: flex-end;
+        justify-content: center;
+      }
+
+      .pwa-drawer-panel {
+        max-width: 100%;
+        height: auto;
+        max-height: 92dvh;
+        border-radius: 22px 22px 0 0;
+        transform: translateY(100%);
+      }
+
+      .pwa-drawer-overlay.is-open .pwa-drawer-panel {
+        transform: translateY(0);
+      }
+
+      .pwa-drawer-header {
+        padding: 14px 16px 12px;
+      }
+
+      .pwa-drawer-body {
+        padding: 14px 16px 16px;
+      }
+
+      .pwa-drawer-footer {
+        padding: 12px 16px calc(14px + var(--safe-bottom));
+      }
+
+      .pwa-noti-card {
+        max-width: none;
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="pwa-shell">
+    <div id="pwaFrameLoader" class="pwa-frame-loader" aria-hidden="true">
+      <img class="pwa-loader-logo" src="/icons/icon-192.png" alt="TDCM App">
+      <div class="pwa-loader-title">TDCM App</div>
+      <div class="pwa-loader-spinner"></div>
+    </div>
+
+    <iframe
+      id="tdcmAppFrame"
+      title="TDCM App"
+      allow="microphone; camera; clipboard-read; clipboard-write; autoplay"
+      referrerpolicy="strict-origin-when-cross-origin"
+    ></iframe>
+  </div>
+
+  <!-- Floating Quick Controls -->
+  <div class="pwa-fab-group">
+    <button id="pwaInstallPill" type="button" class="pwa-install-pill pwa-hidden">
+      📲 Cài lên máy
+    </button>
+    <button id="pwaQuickFab" type="button" class="pwa-fab" aria-label="Ghi nhanh ý tưởng" title="Ghi nhanh ý tưởng">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+        <path d="M5 10a7 7 0 0 0 14 0"></path>
+        <line x1="12" y1="17" x2="12" y2="22"></line>
+        <line x1="8" y1="22" x2="16" y2="22"></line>
+      </svg>
+      <span id="pwaFabBadge" class="pwa-fab-badge pwa-hidden">0</span>
+    </button>
+  </div>
+
+  <!-- Quick Capture Drawer -->
+  <div id="pwaQuickCaptureDrawer" class="pwa-drawer-overlay" role="dialog" aria-modal="true" aria-labelledby="pwaDrawerTitle">
+    <div class="pwa-drawer-panel">
+      <div class="pwa-drawer-header">
+        <h2 id="pwaDrawerTitle" class="pwa-drawer-title">Ghi nhanh ý tưởng</h2>
+        <div class="pwa-drawer-actions">
+          <button id="pwaDrawerBellBtn" type="button" class="pwa-icon-btn" aria-label="Cài đặt thông báo" title="Bật thông báo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
+          <button id="pwaCloseDrawerBtn" type="button" class="pwa-icon-btn" aria-label="Đóng">×</button>
+        </div>
+      </div>
+
+      <div class="pwa-drawer-body">
+        <div id="pwaPendingBanner" class="pwa-pending-banner pwa-hidden">
+          <span id="pwaPendingText">Đã lưu tạm trên máy — sẽ tự gửi khi có mạng</span>
+          <button id="pwaRetryQueueBtn" type="button" class="pwa-pending-retry">Gửi ngay</button>
+        </div>
+
+        <button id="pwaDrawerInstallBtn" type="button" class="pwa-btn-secondary pwa-hidden">
+          📲 Cài ứng dụng lên máy
+        </button>
+
+        <!-- 1-Touch Recorder -->
+        <div class="pwa-rec-card">
+          <button id="pwaRecToggleBtn" type="button" class="pwa-rec-btn">🎙️ Bắt đầu ghi âm</button>
+          <div id="pwaRecStatusRow" class="pwa-rec-status">
+            <span id="pwaRecTimer" class="pwa-rec-timer">00:00</span>
+            <div id="pwaLevelBars" class="pwa-level-bars" aria-hidden="true">
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+              <span class="pwa-level-bar"></span>
+            </div>
+          </div>
+          <div id="pwaRecPreviewWrap" class="pwa-rec-preview-wrap pwa-hidden">
+            <audio id="pwaRecPreview" controls preload="metadata"></audio>
+            <div class="pwa-rec-mini-actions">
+              <button id="pwaRecRedoBtn" type="button" class="pwa-ghost-btn">Ghi lại</button>
+              <button id="pwaRecClearBtn" type="button" class="pwa-ghost-btn is-danger">Xóa bản ghi</button>
+            </div>
+          </div>
+          <div id="pwaRecLocalHint" class="pwa-local-alert is-error pwa-hidden"></div>
+        </div>
+
+        <!-- Client / Project -->
+        <div class="pwa-field">
+          <label class="pwa-label" for="pwaClientSelect">Khách hàng / Dự án</label>
+          <select id="pwaClientSelect" class="pwa-select">
+            <option value="">Chưa chọn khách hàng</option>
+          </select>
+          <input id="pwaNewClientInput" type="text" class="pwa-input" placeholder="Hoặc nhập tên khách hàng mới..." autocomplete="off">
+        </div>
+
+        <!-- Quick Note -->
+        <div class="pwa-field">
+          <label class="pwa-label" for="pwaQuickNoteInput">Ghi chú nhanh</label>
+          <textarea id="pwaQuickNoteInput" class="pwa-textarea" placeholder="Nhập nhanh nội dung chính hoặc dán ảnh (Ctrl+V)..."></textarea>
+        </div>
+
+        <!-- Images -->
+        <div class="pwa-field">
+          <div class="pwa-attach-row">
+            <input id="pwaImgFileInput" type="file" accept="image/*" multiple hidden>
+            <label for="pwaImgFileInput" class="pwa-attach-label">🖼️ Chọn ảnh / chụp màn hình</label>
+          </div>
+          <div id="pwaImgGrid" class="pwa-img-grid pwa-hidden"></div>
+        </div>
+      </div>
+
+      <div class="pwa-drawer-footer">
+        <button id="pwaSubmitCaptureBtn" type="button" class="pwa-btn-primary">💾 Lưu &amp; Bóc Ý Tưởng</button>
+        <div id="pwaCaptureLocalAlert" class="pwa-local-alert pwa-hidden"></div>
+        <button id="pwaOpenIdeasBtn" type="button" class="pwa-btn-secondary">💡 Mở Sổ Ý Tưởng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Soft 2-Step Notification Prompt -->
+  <div id="pwaNotiPromptCard" class="pwa-noti-card pwa-hidden" role="region" aria-label="Bật thông báo">
+    <p class="pwa-noti-copy">🔔 Bật thông báo để nhận cập nhật đơn hàng, lịch hẹn và nhắc việc tức thì.</p>
+    <label class="pwa-noti-check">
+      <input id="pwaMarketingOptIn" type="checkbox">
+      <span>Nhận thêm tin ưu đãi &amp; khuyến mãi</span>
+    </label>
+    <div class="pwa-noti-btns">
+      <button id="pwaNotiEnableBtn" type="button" class="pwa-btn-primary">Bật thông báo</button>
+      <button id="pwaNotiLaterBtn" type="button" class="pwa-ghost-btn">Để sau</button>
+    </div>
+    <div id="pwaNotiLocalMsg" class="pwa-local-alert pwa-hidden"></div>
+  </div>
+
+  <!-- iOS Home Screen Guide Modal -->
+  <div id="pwaIosGuideModal" class="pwa-modal-overlay pwa-hidden" role="dialog" aria-modal="true" aria-labelledby="pwaIosGuideTitle">
+    <div class="pwa-modal-card">
+      <div class="pwa-modal-head">
+        <h3 id="pwaIosGuideTitle">Bật thông báo trên iPhone / iPad</h3>
+        <button id="pwaIosGuideCloseBtn" type="button" class="pwa-icon-btn" aria-label="Đóng">×</button>
+      </div>
+      <div class="pwa-modal-body">
+        <div class="pwa-ios-step">
+          <span class="pwa-ios-num">1</span>
+          <div class="pwa-ios-text">Bấm nút <strong>Chia sẻ (↑)</strong> ở thanh dưới cùng của Safari.</div>
+        </div>
+        <div class="pwa-ios-step">
+          <span class="pwa-ios-num">2</span>
+          <div class="pwa-ios-text">Cuộn xuống và chọn <strong>“Thêm vào Màn hình chính”</strong>.</div>
+        </div>
+        <div class="pwa-ios-step">
+          <span class="pwa-ios-num">3</span>
+          <div class="pwa-ios-text">Mở ứng dụng từ icon ngoài màn hình chính rồi bấm <strong>Bật thông báo</strong>.</div>
+        </div>
+        <button id="pwaIosGuideDoneBtn" type="button" class="pwa-btn-primary">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pwaToast" class="pwa-toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const PROD_EXEC_URL = 'https://script.google.com/macros/s/AKfycbwY8svA41ORkkQDaZ42azH7ePEggav6M-rJXhGW1UfkQI70UNSrcYby8XiW71IcBL25PA/exec';
+    const TEST_EXEC_URL = 'https://script.google.com/macros/s/AKfycbygfdtHd4bRwHS9LlH-rbZ45xgMwn8c_dTJ4JPTBeCuUbTb92m9CNqOznAaZtA7lVtXjw/exec';
+    const DEFAULT_BRIDGE_URL = 'https://javis.triduccar.media';
+
+    const LS_CLIENTS = 'tdcm_pwa_clients_v1';
+    const LS_DEVICE_ID = 'tdcm_pwa_device_id_v1';
+    const LS_NOTI_DISMISSED = 'tdcm_pwa_noti_dismissed_at_v1';
+    const LS_LANE_PREFS = 'tdcm_pwa_lane_prefs_v1';
+    const LS_PUSH_USER = 'tdcm_pwa_push_user_v1';
+    const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+    const IDB_NAME = 'tdcm_pwa_offline_captures';
+    const IDB_STORE = 'captures';
+    const MAX_IMAGES = 6;
+    const MAX_IMG_DIM = 1400;
+    const MAX_IMG_BYTES = 1.2 * 1024 * 1024;
+    const ACK_TIMEOUT_MS = 18000;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isTestEnv = (urlParams.get('env') || '').toLowerCase() === 'test';
+    const quickAction = (urlParams.get('quick') || '').toLowerCase();
+
+    const state = {
+      frameLoaded: false,
+      sessionReady: false,
+      pendingApprovalOpen: quickAction === 'approval',
+      deferredInstallPrompt: null,
+      session: {
+        userId: '',
+        role: '',
+        bridgePublicUrl: DEFAULT_BRIDGE_URL,
+        sessionPushAuth: ''
+      },
+      clients: [],
+      // Recorder
+      mediaRecorder: null,
+      mediaStream: null,
+      recChunks: [],
+      recTimerId: null,
+      recStartedAt: 0,
+      recDurationSec: 0,
+      audioBase64: '',
+      audioMime: '',
+      audioObjectUrl: '',
+      audioCtx: null,
+      analyser: null,
+      levelRafId: null,
+      // Images
+      images: [],
+      // Pending RPC acknowledgements
+      pendingRequests: new Map(),
+      flushingQueue: false,
+      submitting: false,
+      toastTimerId: null
+    };
+
+    const el = {
+      loader: document.getElementById('pwaFrameLoader'),
+      frame: document.getElementById('tdcmAppFrame'),
+      fab: document.getElementById('pwaQuickFab'),
+      fabBadge: document.getElementById('pwaFabBadge'),
+      installPill: document.getElementById('pwaInstallPill'),
+      drawerInstallBtn: document.getElementById('pwaDrawerInstallBtn'),
+      drawer: document.getElementById('pwaQuickCaptureDrawer'),
+      drawerBellBtn: document.getElementById('pwaDrawerBellBtn'),
+      closeDrawerBtn: document.getElementById('pwaCloseDrawerBtn'),
+      pendingBanner: document.getElementById('pwaPendingBanner'),
+      pendingText: document.getElementById('pwaPendingText'),
+      retryQueueBtn: document.getElementById('pwaRetryQueueBtn'),
+      recToggleBtn: document.getElementById('pwaRecToggleBtn'),
+      recStatusRow: document.getElementById('pwaRecStatusRow'),
+      recTimer: document.getElementById('pwaRecTimer'),
+      levelBars: document.getElementById('pwaLevelBars'),
+      recPreviewWrap: document.getElementById('pwaRecPreviewWrap'),
+      recPreview: document.getElementById('pwaRecPreview'),
+      recRedoBtn: document.getElementById('pwaRecRedoBtn'),
+      recClearBtn: document.getElementById('pwaRecClearBtn'),
+      recLocalHint: document.getElementById('pwaRecLocalHint'),
+      clientSelect: document.getElementById('pwaClientSelect'),
+      newClientInput: document.getElementById('pwaNewClientInput'),
+      quickNoteInput: document.getElementById('pwaQuickNoteInput'),
+      imgFileInput: document.getElementById('pwaImgFileInput'),
+      imgGrid: document.getElementById('pwaImgGrid'),
+      submitBtn: document.getElementById('pwaSubmitCaptureBtn'),
+      captureAlert: document.getElementById('pwaCaptureLocalAlert'),
+      openIdeasBtn: document.getElementById('pwaOpenIdeasBtn'),
+      notiCard: document.getElementById('pwaNotiPromptCard'),
+      marketingOptIn: document.getElementById('pwaMarketingOptIn'),
+      notiEnableBtn: document.getElementById('pwaNotiEnableBtn'),
+      notiLaterBtn: document.getElementById('pwaNotiLaterBtn'),
+      notiLocalMsg: document.getElementById('pwaNotiLocalMsg'),
+      iosModal: document.getElementById('pwaIosGuideModal'),
+      iosCloseBtn: document.getElementById('pwaIosGuideCloseBtn'),
+      iosDoneBtn: document.getElementById('pwaIosGuideDoneBtn'),
+      toast: document.getElementById('pwaToast')
+    };
+
+    /* ================= Utilities ================= */
+
+    function showToast(message, type) {
+      if (!el.toast) return;
+      clearTimeout(state.toastTimerId);
+      el.toast.textContent = message;
+      el.toast.className = 'pwa-toast is-visible' + (type ? ' is-' + type : '');
+      state.toastTimerId = setTimeout(function () {
+        el.toast.classList.remove('is-visible');
+      }, 3200);
+    }
+
+    function showAlert(node, message, kind) {
+      if (!node) return;
+      if (!message) {
+        node.textContent = '';
+        node.className = 'pwa-local-alert pwa-hidden';
+        return;
+      }
+      node.textContent = message;
+      node.className = 'pwa-local-alert is-' + (kind || 'info');
+    }
+
+    function safeReadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function safeWriteJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {}
+    }
+
+    function getDeviceId() {
+      let id = '';
+      try {
+        id = localStorage.getItem(LS_DEVICE_ID) || '';
+      } catch (_) {}
+      if (!id) {
+        id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        try { localStorage.setItem(LS_DEVICE_ID, id); } catch (_) {}
+      }
+      return id;
+    }
+
+    function isAllowedOrigin(origin) {
+      if (!origin) return false;
+      if (origin === window.location.origin) return true;
+      if (origin === 'https://script.google.com') return true;
+      try {
+        const u = new URL(origin);
+        if (u.protocol === 'https:' && u.hostname.toLowerCase().endsWith('.googleusercontent.com')) {
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function isIosDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandaloneMode() {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+
+    function getBridgeBaseUrl() {
+      const raw = (state.session.bridgePublicUrl || DEFAULT_BRIDGE_URL).trim();
+      return raw.replace(/\/+$/, '');
+    }
+
+    function formatTimer(sec) {
+      const total = Math.max(0, Math.floor(sec || 0));
+      const mm = String(Math.floor(total / 60)).padStart(2, '0');
+      const ss = String(total % 60).padStart(2, '0');
+      return mm + ':' + ss;
+    }
+
+    function makeReqId() {
+      return 'cap_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function postToApp(message) {
+      try {
+        if (el.frame && el.frame.contentWindow) {
+          el.frame.contentWindow.postMessage(message, '*');
+        }
+      } catch (_) {}
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const clean = String(base64String || '').trim();
+      const padding = '='.repeat((4 - (clean.length % 4)) % 4);
+      const base64 = (clean + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i++) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    /* ================= Iframe Init ================= */
+
+    function initAppFrame() {
+      const target = isTestEnv ? TEST_EXEC_URL : PROD_EXEC_URL;
+      el.frame.addEventListener('load', function () {
+        state.frameLoaded = true;
+        if (el.loader) el.loader.classList.add('is-hidden');
+        if (state.pendingApprovalOpen) {
+          setTimeout(function () {
+            if (state.pendingApprovalOpen) {
+              state.pendingApprovalOpen = false;
+              postToApp({ type: 'TDCM_PWA_OPEN_APPROVALS' });
+            }
+          }, 500);
+        }
+      });
+      el.frame.src = target;
+      // Fallback fade in case slow third-party load stalls load event
+      setTimeout(function () {
+        if (el.loader) el.loader.classList.add('is-hidden');
+      }, 9000);
+    }
+
+    /* ================= Drawer Controls ================= */
+
+    function openDrawer() {
+      el.drawer.classList.add('is-open');
+      refreshOfflineQueueUI();
+    }
+
+    function closeDrawer() {
+      el.drawer.classList.remove('is-open');
+    }
+
+    /* ================= Clients Cache ================= */
+
+    function renderClients(list) {
+      const prevVal = el.clientSelect.value;
+      el.clientSelect.innerHTML = '';
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'Chưa chọn khách hàng';
+      el.clientSelect.appendChild(emptyOpt);
+
+      (Array.isArray(list) ? list : []).forEach(function (item) {
+        let id = '';
+        let name = '';
+        if (typeof item === 'string') {
+          id = item.trim();
+          name = item.trim();
+        } else if (item && typeof item === 'object') {
+          id = String(item.id || item.clientId || item.code || item.name || '').trim();
+          name = String(item.name || item.label || item.clientName || id).trim();
+        }
+        if (!name) return;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        el.clientSelect.appendChild(opt);
+      });
+
+      if (prevVal) {
+        const exists = Array.from(el.clientSelect.options).some(function (o) { return o.value === prevVal; });
+        if (exists) el.clientSelect.value = prevVal;
+      }
+    }
+
+    function loadCachedClients() {
+      const cached = safeReadJson(LS_CLIENTS, []);
+      if (Array.isArray(cached) && cached.length) {
+        state.clients = cached;
+        renderClients(cached);
+      }
+    }
+
+    /* ================= Audio Recorder ================= */
+
+    function stopVisualizer() {
+      if (state.levelRafId) {
+        cancelAnimationFrame(state.levelRafId);
+        state.levelRafId = null;
+      }
+      if (state.audioCtx) {
+        try { state.audioCtx.close(); } catch (_) {}
+        state.audioCtx = null;
+      }
+      state.analyser = null;
+      const bars = el.levelBars ? el.levelBars.querySelectorAll('.pwa-level-bar') : [];
+      bars.forEach(function (bar) {
+        bar.style.height = '6px';
+        bar.style.opacity = '0.35';
+      });
+    }
+
+    function startVisualizer(stream) {
+      stopVisualizer();
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor || !el.levelBars) return;
+      try {
+        const ctx = new AudioContextCtor();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.72;
+        source.connect(analyser);
+        state.audioCtx = ctx;
+        state.analyser = analyser;
+
+        const bars = Array.from(el.levelBars.querySelectorAll('.pwa-level-bar'));
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        el.levelBars.classList.remove('pwa-hidden');
+
+        function tick() {
+          if (!state.analyser) return;
+          state.analyser.getByteFrequencyData(data);
+          for (let i = 0; i < bars.length; i++) {
+            const val = data[i % data.length] || 0;
+            const h = Math.max(6, Math.round(6 + (val / 255) * 22));
+            bars[i].style.height = h + 'px';
+            bars[i].style.opacity = String(0.35 + (val / 255) * 0.65);
+          }
+          state.levelRafId = requestAnimationFrame(tick);
+        }
+        tick();
+      } catch (_) {
+        if (el.levelBars) el.levelBars.classList.add('pwa-hidden');
+      }
+    }
+
+    function releaseStream() {
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(function (t) {
+          try { t.stop(); } catch (_) {}
+        });
+        state.mediaStream = null;
+      }
+    }
+
+    function clearRecordedAudio() {
+      if (state.audioObjectUrl) {
+        try { URL.revokeObjectURL(state.audioObjectUrl); } catch (_) {}
+        state.audioObjectUrl = '';
+      }
+      state.audioBase64 = '';
+      state.audioMime = '';
+      state.recDurationSec = 0;
+      el.recPreview.removeAttribute('src');
+      el.recPreviewWrap.classList.add('pwa-hidden');
+      el.recTimer.textContent = '00:00';
+      showAlert(el.recLocalHint, '', '');
+    }
+
+    function blobToBase64(blob) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onloadend = function () {
+          const result = String(reader.result || '');
+          const idx = result.indexOf(',');
+          resolve(idx >= 0 ? result.slice(idx + 1) : result);
+        };
+        reader.onerror = function () { reject(new Error('read_failed')); };
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function pickAudioMime() {
+      if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus'
+      ];
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+        } catch (_) {}
+      }
+      return '';
+    }
+
+    async function startRecording() {
+      showAlert(el.recLocalHint, '', '');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showAlert(el.recLocalHint, 'Thiết bị hoặc trình duyệt này chưa hỗ trợ ghi âm trực tiếp. Bạn có thể gõ ghi chú hoặc đính kèm ảnh.', 'warn');
+        return;
+      }
+
+      clearRecordedAudio();
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.mediaStream = stream;
+        state.recChunks = [];
+
+        const preferredMime = pickAudioMime();
+        const opts = preferredMime ? { mimeType: preferredMime, audioBitsPerSecond: 64000 } : undefined;
+        const recorder = new MediaRecorder(stream, opts);
+        state.mediaRecorder = recorder;
+
+        recorder.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size > 0) {
+            state.recChunks.push(ev.data);
+          }
+        };
+
+        recorder.onstop = async function () {
+          clearInterval(state.recTimerId);
+          state.recTimerId = null;
+          stopVisualizer();
+          releaseStream();
+
+          el.recToggleBtn.classList.remove('is-recording');
+          el.recToggleBtn.textContent = '🎙️ Bắt đầu ghi âm';
+          el.recStatusRow.classList.remove('is-recording');
+          el.recTimer.classList.remove('is-recording');
+
+          const finalMime = recorder.mimeType || preferredMime || 'audio/webm';
+          const blob = new Blob(state.recChunks, { type: finalMime });
+          state.recChunks = [];
+          state.mediaRecorder = null;
+
+          if (!blob.size) {
+            showAlert(el.recLocalHint, 'Bản ghi bị trống. Bạn vui lòng bấm ghi âm lại nhé.', 'warn');
+            return;
+          }
+
+          state.recDurationSec = Math.max(1, Math.round((Date.now() - state.recStartedAt) / 1000));
+          el.recTimer.textContent = formatTimer(state.recDurationSec);
+          state.audioMime = finalMime;
+          state.audioObjectUrl = URL.createObjectURL(blob);
+          el.recPreview.src = state.audioObjectUrl;
+          el.recPreviewWrap.classList.remove('pwa-hidden');
+
+          try {
+            state.audioBase64 = await blobToBase64(blob);
+          } catch (_) {
+            showAlert(el.recLocalHint, 'Không đọc được dữ liệu âm thanh vừa ghi. Bạn vui lòng thử ghi lại.', 'error');
+          }
+        };
+
+        recorder.onerror = function () {
+          stopRecording();
+          showAlert(el.recLocalHint, 'Ghi âm gặp trục trặc. Bạn vui lòng kiểm tra quyền micro và thử lại.', 'error');
+        };
+
+        state.recStartedAt = Date.now();
+        el.recTimer.textContent = '00:00';
+        el.recToggleBtn.classList.add('is-recording');
+        el.recToggleBtn.textContent = '⏹️ Dừng ghi âm';
+        el.recStatusRow.classList.add('is-recording');
+        el.recTimer.classList.add('is-recording');
+
+        recorder.start(250);
+        startVisualizer(stream);
+
+        state.recTimerId = setInterval(function () {
+          const elapsed = (Date.now() - state.recStartedAt) / 1000;
+          el.recTimer.textContent = formatTimer(elapsed);
+        }, 250);
+      } catch (err) {
+        releaseStream();
+        stopVisualizer();
+        const name = err && err.name ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          showAlert(el.recLocalHint, 'Ứng dụng chưa được cấp quyền micro. Bạn vui lòng mở cài đặt trình duyệt và cho phép micro nhé.', 'error');
+        } else if (name === 'NotFoundError') {
+          showAlert(el.recLocalHint, 'Không tìm thấy micro trên thiết bị. Bạn có thể nhập ghi chú hoặc đính kèm ảnh.', 'warn');
+        } else {
+          showAlert(el.recLocalHint, 'Chưa thể mở micro lúc này. Bạn vui lòng thử lại sau ít giây.', 'error');
+        }
+      }
+    }
+
+    function stopRecording() {
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        try { state.mediaRecorder.stop(); } catch (_) {}
+      } else {
+        clearInterval(state.recTimerId);
+        stopVisualizer();
+        releaseStream();
+        el.recToggleBtn.classList.remove('is-recording');
+        el.recToggleBtn.textContent = '🎙️ Bắt đầu ghi âm';
+        el.recStatusRow.classList.remove('is-recording');
+        el.recTimer.classList.remove('is-recording');
+      }
+    }
+
+    function toggleRecording() {
+      if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    }
+
+    /* ================= Image Compression & Attachments ================= */
+
+    function compressImageFile(file) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error('read_error')); };
+        reader.onload = function () {
+          const img = new Image();
+          img.onerror = function () { reject(new Error('img_error')); };
+          img.onload = function () {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > MAX_IMG_DIM || h > MAX_IMG_DIM) {
+              const ratio = Math.min(MAX_IMG_DIM / w, MAX_IMG_DIM / h);
+              w = Math.max(1, Math.round(w * ratio));
+              h = Math.max(1, Math.round(h * ratio));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let quality = 0.84;
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            while (dataUrl.length * 0.75 > MAX_IMG_BYTES && quality > 0.42) {
+              quality -= 0.1;
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            const commaIdx = dataUrl.indexOf(',');
+            const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+            resolve({
+              name: (file.name || 'anh_dinh_kem.jpg').replace(/\.[^.]+$/, '') + '.jpg',
+              mimeType: 'image/jpeg',
+              dataUrl: dataUrl,
+              base64: base64
+            });
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderImages() {
+      el.imgGrid.innerHTML = '';
+      if (!state.images.length) {
+        el.imgGrid.classList.add('pwa-hidden');
+        return;
+      }
+      el.imgGrid.classList.remove('pwa-hidden');
+      state.images.forEach(function (img, idx) {
+        const card = document.createElement('div');
+        card.className = 'pwa-img-item';
+        const pic = document.createElement('img');
+        pic.src = img.dataUrl;
+        pic.alt = img.name || ('Ảnh ' + (idx + 1));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pwa-img-remove';
+        btn.textContent = '×';
+        btn.setAttribute('aria-label', 'Xóa ảnh');
+        btn.addEventListener('click', function () {
+          state.images.splice(idx, 1);
+          renderImages();
+        });
+        card.appendChild(pic);
+        card.appendChild(btn);
+        el.imgGrid.appendChild(card);
+      });
+    }
+
+    async function handleAddImageFiles(fileList) {
+      const files = Array.from(fileList || []).filter(function (f) {
+        return f && f.type && f.type.startsWith('image/');
+      });
+      if (!files.length) return;
+      const room = MAX_IMAGES - state.images.length;
+      if (room <= 0) {
+        showAlert(el.captureAlert, 'Tối đa ' + MAX_IMAGES + ' ảnh mỗi lần gửi. Bạn hãy xóa bớt nếu muốn thay ảnh mới.', 'warn');
+        return;
+      }
+      const picked = files.slice(0, room);
+      for (let i = 0; i < picked.length; i++) {
+        try {
+          const compressed = await compressImageFile(picked[i]);
+          state.images.push(compressed);
+        } catch (_) {
+          showAlert(el.captureAlert, 'Có ảnh không đọc được. Bạn vui lòng chọn lại định dạng JPG hoặc PNG.', 'warn');
+        }
+      }
+      renderImages();
+    }
+
+    /* ================= Offline Queue (IndexedDB) ================= */
+
+    function openQueueDb() {
+      return new Promise(function (resolve, reject) {
+        if (!('indexedDB' in window)) {
+          reject(new Error('no_idb'));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error('idb_open_err')); };
+      });
+    }
+
+    async function queueAdd(record) {
+      const db = await openQueueDb();
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(record);
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error); };
+      });
+    }
+
+    async function queueList() {
+      try {
+        const db = await openQueueDb();
+        return await new Promise(function (resolve, reject) {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = function () { db.close(); resolve(req.result || []); };
+          req.onerror = function () { db.close(); reject(req.error); };
+        });
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function queueRemove(id) {
+      try {
+        const db = await openQueueDb();
+        await new Promise(function (resolve) {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(id);
+          tx.oncomplete = function () { db.close(); resolve(); };
+          tx.onerror = function () { db.close(); resolve(); };
+        });
+      } catch (_) {}
+    }
+
+    async function refreshOfflineQueueUI() {
+      const items = await queueList();
+      const count = items.length;
+      if (count > 0) {
+        el.fabBadge.textContent = String(count);
+        el.fabBadge.classList.remove('pwa-hidden');
+        el.pendingText.textContent = 'Đã lưu tạm ' + count + ' mục trên máy — sẽ tự gửi khi có mạng';
+        el.pendingBanner.classList.remove('pwa-hidden');
+      } else {
+        el.fabBadge.classList.add('pwa-hidden');
+        el.pendingBanner.classList.add('pwa-hidden');
+      }
+      return count;
+    }
+
+    function sendCaptureWithAck(requestId, payload) {
+      return new Promise(function (resolve) {
+        const timer = setTimeout(function () {
+          state.pendingRequests.delete(requestId);
+          resolve({ ok: false, timedOut: true, message: 'Chưa nhận được phản hồi từ hệ thống.' });
+        }, ACK_TIMEOUT_MS);
+
+        state.pendingRequests.set(requestId, function (res) {
+          clearTimeout(timer);
+          resolve(res);
+        });
+
+        postToApp({
+          type: 'TDCM_PWA_SUBMIT_CAPTURE',
+          requestId: requestId,
+          payload: payload
+        });
+      });
+    }
+
+    async function flushOfflineQueue() {
+      if (state.flushingQueue) return;
+      if (!navigator.onLine || !state.frameLoaded) return;
+      const items = await queueList();
+      if (!items.length) {
+        await refreshOfflineQueueUI();
+        return;
+      }
+
+      state.flushingQueue = true;
+      let sentCount = 0;
+      try {
+        items.sort(function (a, b) {
+          return String(a.payload && a.payload.capturedAtIso || '').localeCompare(String(b.payload && b.payload.capturedAtIso || ''));
+        });
+        for (let i = 0; i < items.length; i++) {
+          if (!navigator.onLine) break;
+          const item = items[i];
+          const res = await sendCaptureWithAck(item.id, item.payload);
+          if (res && res.ok) {
+            await queueRemove(item.id);
+            sentCount++;
+          } else if (res && res.timedOut) {
+            // Stop flushing so we do not spam while unreachable
+            break;
+          }
+        }
+      } finally {
+        state.flushingQueue = false;
+        await refreshOfflineQueueUI();
+      }
+      if (sentCount > 0) {
+        showToast('Đã tự động gửi ' + sentCount + ' mục lưu tạm.', 'ok');
+      }
+    }
+
+    function resetCaptureForm() {
+      clearRecordedAudio();
+      el.quickNoteInput.value = '';
+      el.newClientInput.value = '';
+      state.images = [];
+      renderImages();
+      showAlert(el.captureAlert, '', '');
+    }
+
+    async function handleSubmitCapture() {
+      if (state.submitting) return;
+      if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+        showAlert(el.captureAlert, 'Bạn hãy bấm dừng ghi âm trước khi lưu nhé.', 'warn');
+        return;
+      }
+
+      const clientId = (el.clientSelect.value || '').trim();
+      const newClientName = (el.newClientInput.value || '').trim();
+      const quickNote = (el.quickNoteInput.value || '').trim();
+      const hasAudio = Boolean(state.audioBase64);
+      const hasImages = state.images.length > 0;
+
+      if (!hasAudio && !quickNote && !hasImages) {
+        showAlert(el.captureAlert, 'Bạn hãy ghi âm, nhập ghi chú hoặc đính kèm ít nhất 1 ảnh trước khi lưu.', 'warn');
+        return;
+      }
+
+      const requestId = makeReqId();
+      const payload = {
+        clientId: clientId,
+        newClientName: newClientName,
+        quickNote: quickNote,
+        audioBase64: state.audioBase64,
+        audioMime: state.audioMime,
+        images: state.images.map(function (img) {
+          return {
+            name: img.name,
+            mimeType: img.mimeType,
+            base64: img.base64
+          };
+        }),
+        durationSec: state.recDurationSec,
+        capturedAtIso: new Date().toISOString()
+      };
+
+      state.submitting = true;
+      el.submitBtn.disabled = true;
+      el.submitBtn.textContent = 'Đang lưu...';
+      showAlert(el.captureAlert, '', '');
+
+      try {
+        if (!navigator.onLine || !state.frameLoaded) {
+          await queueAdd({ id: requestId, payload: payload });
+          await refreshOfflineQueueUI();
+          resetCaptureForm();
+          showAlert(el.captureAlert, 'Đã lưu tạm trên máy — sẽ tự gửi khi có mạng.', 'warn');
+          showToast('Đã lưu tạm trên máy — sẽ tự gửi khi có mạng', '');
+          return;
+        }
+
+        const res = await sendCaptureWithAck(requestId, payload);
+        if (res && res.ok) {
+          resetCaptureForm();
+          closeDrawer();
+          showToast(res.message || 'Đã lưu ý tưởng thành công!', 'ok');
+        } else if (res && res.timedOut) {
+          try {
+            await queueAdd({ id: requestId, payload: payload });
+            await refreshOfflineQueueUI();
+            resetCaptureForm();
+            showAlert(el.captureAlert, 'Đã lưu tạm trên máy — sẽ tự gửi khi có mạng.', 'warn');
+            showToast('Kết nối chậm — đã lưu tạm trên máy', '');
+          } catch (_) {
+            showAlert(el.captureAlert, 'Kết nối chưa ổn định. Dữ liệu vẫn đang giữ nguyên, bạn vui lòng bấm lưu lại.', 'error');
+          }
+        } else {
+          const msg = (res && res.message) ? res.message : 'Chưa lưu được lúc này. Bạn vui lòng kiểm tra lại và thử gửi lần nữa.';
+          showAlert(el.captureAlert, msg, 'error');
+        }
+      } catch (_) {
+        showAlert(el.captureAlert, 'Chưa lưu được lúc này. Dữ liệu vẫn được giữ nguyên để bạn thử lại.', 'error');
+      } finally {
+        state.submitting = false;
+        el.submitBtn.disabled = false;
+        el.submitBtn.textContent = '💾 Lưu & Bóc Ý Tưởng';
+      }
+    }
+
+    /* ================= Web Push (Soft 2-Step Opt-In) ================= */
+
+    function isPushSupported() {
+      return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+    }
+
+    function getLanePrefs() {
+      const saved = safeReadJson(LS_LANE_PREFS, null);
+      if (saved && typeof saved === 'object') {
+        return { transactional: true, marketing: Boolean(saved.marketing) };
+      }
+      return { transactional: true, marketing: false };
+    }
+
+    function buildAuthHeaders(includeJson) {
+      const headers = {};
+      if (includeJson) headers['Content-Type'] = 'application/json';
+      const token = (state.session.sessionPushAuth || '').trim();
+      if (token) {
+        headers['Authorization'] = /^Bearer\s+/i.test(token) ? token : ('Bearer ' + token);
+      }
+      return headers;
+    }
+
+    async function getExistingSubscription() {
+      if (!isPushSupported()) return null;
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('/sw.js') || await navigator.serviceWorker.getRegistration('/');
+        if (!reg) return null;
+        return await reg.pushManager.getSubscription();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function buildPushStatus() {
+      const supported = isPushSupported();
+      const permission = supported ? Notification.permission : 'unsupported';
+      const sub = supported ? await getExistingSubscription() : null;
+      const pendingOfflineCount = (await queueList()).length;
+      return {
+        supported: supported,
+        permission: permission,
+        subscribed: Boolean(sub),
+        isIosNeedsInstall: isIosDevice() && !isStandaloneMode(),
+        lanePrefs: getLanePrefs(),
+        deviceId: getDeviceId(),
+        pendingOfflineCount: pendingOfflineCount
+      };
+    }
+
+    async function sendPushStatusToApp() {
+      const status = await buildPushStatus();
+      postToApp({
+        type: 'TDCM_PWA_PUSH_STATUS',
+        status: status
+      });
+    }
+
+    function shouldAutoPromptPush() {
+      if (!isPushSupported()) {
+        if (isIosDevice() && !isStandaloneMode()) {
+          // still respect dismiss cooldown
+        } else {
+          return false;
+        }
+      }
+      if (isPushSupported() && Notification.permission === 'granted') {
+        return false;
+      }
+      try {
+        const dismissedAt = Number(localStorage.getItem(LS_NOTI_DISMISSED) || '0');
+        if (dismissedAt && (Date.now() - dismissedAt) < DISMISS_COOLDOWN_MS) {
+          return false;
+        }
+      } catch (_) {}
+      return true;
+    }
+
+    function openNotiPromptCard(force) {
+      if (isIosDevice() && !isStandaloneMode() && force) {
+        el.iosModal.classList.remove('pwa-hidden');
+        return;
+      }
+      const prefs = getLanePrefs();
+      el.marketingOptIn.checked = Boolean(prefs.marketing);
+      showAlert(el.notiLocalMsg, '', '');
+      el.notiCard.classList.remove('pwa-hidden');
+    }
+
+    async function ensureServiceWorkerReady() {
+      await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      return await navigator.serviceWorker.ready;
+    }
+
+    async function syncSubscriptionToBridge(subscription, lanePrefs) {
+      const bridgeUrl = getBridgeBaseUrl();
+      const savedUser = safeReadJson(LS_PUSH_USER, {});
+      const userId = state.session.userId || savedUser.userId || '';
+      const role = state.session.role || savedUser.role || '';
+      const body = {
+        subscription: typeof subscription.toJSON === 'function' ? subscription.toJSON() : subscription,
+        userId: userId,
+        role: role,
+        deviceId: getDeviceId(),
+        lanePrefs: {
+          transactional: true,
+          marketing: Boolean(lanePrefs && lanePrefs.marketing)
+        }
+      };
+
+      const resp = await fetch(bridgeUrl + '/api/push/subscribe', {
+        method: 'POST',
+        headers: buildAuthHeaders(true),
+        body: JSON.stringify(body)
+      });
+      if (!resp.ok) {
+        throw new Error('subscribe_http_' + resp.status);
+      }
+      safeWriteJson(LS_LANE_PREFS, body.lanePrefs);
+    }
+
+    async function handleEnablePush() {
+      showAlert(el.notiLocalMsg, '', '');
+
+      if (isIosDevice() && !isStandaloneMode()) {
+        el.notiCard.classList.add('pwa-hidden');
+        el.iosModal.classList.remove('pwa-hidden');
+        return;
+      }
+
+      if (!isPushSupported()) {
+        showAlert(el.notiLocalMsg, 'Trình duyệt này chưa hỗ trợ thông báo đẩy. Bạn vui lòng dùng Chrome, Edge hoặc Safari phiên bản mới.', 'warn');
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        showAlert(el.notiLocalMsg, 'Thông báo đang bị tắt trong trình duyệt. Bạn hãy mở biểu tượng ổ khóa trên thanh địa chỉ hoặc Cài đặt máy để bật lại nhé.', 'warn');
+        return;
+      }
+
+      el.notiEnableBtn.disabled = true;
+      el.notiEnableBtn.textContent = 'Đang bật...';
+
+      try {
+        const reg = await ensureServiceWorkerReady();
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          if (perm === 'denied') {
+            showAlert(el.notiLocalMsg, 'Bạn đã chặn thông báo. Khi muốn nhận tin lại, hãy bật trong Cài đặt trình duyệt hoặc điện thoại.', 'warn');
+          } else {
+            showAlert(el.notiLocalMsg, 'Bạn chưa xác nhận bật thông báo. Bạn có thể bấm bật lại bất cứ lúc nào.', 'info');
+          }
+          await sendPushStatusToApp();
+          return;
+        }
+
+        const bridgeUrl = getBridgeBaseUrl();
+        const keyResp = await fetch(bridgeUrl + '/api/push/public-key', {
+          method: 'GET',
+          headers: buildAuthHeaders(false)
+        });
+        if (!keyResp.ok) {
+          throw new Error('public_key_http_' + keyResp.status);
+        }
+
+        let publicKey = '';
+        const ct = (keyResp.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+          const data = await keyResp.json();
+          publicKey = data.publicKey || data.key || data.vapidPublicKey || '';
+        } else {
+          publicKey = (await keyResp.text()).trim();
+        }
+        if (!publicKey) {
+          throw new Error('missing_public_key');
+        }
+
+        let subscription = await reg.pushManager.getSubscription();
+        if (!subscription) {
+          subscription = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(publicKey)
+          });
+        }
+
+        const lanePrefs = { transactional: true, marketing: Boolean(el.marketingOptIn.checked) };
+        await syncSubscriptionToBridge(subscription, lanePrefs);
+
+        try { localStorage.removeItem(LS_NOTI_DISMISSED); } catch (_) {}
+        el.notiCard.classList.add('pwa-hidden');
+        showToast('Đã bật thông báo thành công!', 'ok');
+        await sendPushStatusToApp();
+      } catch (_) {
+        showAlert(el.notiLocalMsg, 'Chưa thể kích hoạt thông báo lúc này. Bạn vui lòng thử lại sau ít phút.', 'error');
+      } finally {
+        el.notiEnableBtn.disabled = false;
+        el.notiEnableBtn.textContent = 'Bật thông báo';
+      }
+    }
+
+    async function handleLogoutUnsubscribe() {
+      const bridgeUrl = getBridgeBaseUrl();
+      const savedUser = safeReadJson(LS_PUSH_USER, {});
+      const userId = state.session.userId || savedUser.userId || '';
+      const deviceId = getDeviceId();
+
+      try {
+        const sub = await getExistingSubscription();
+        if (sub) {
+          const endpoint = sub.endpoint || '';
+          try {
+            await fetch(bridgeUrl + '/api/push/unsubscribe', {
+              method: 'POST',
+              headers: buildAuthHeaders(true),
+              body: JSON.stringify({ endpoint: endpoint, userId: userId, deviceId: deviceId })
+            });
+          } catch (_) {}
+          try { await sub.unsubscribe(); } catch (_) {}
+        }
+      } catch (_) {}
+
+      state.sessionReady = false;
+      state.session.userId = '';
+      state.session.role = '';
+      state.session.sessionPushAuth = '';
+      try {
+        localStorage.removeItem(LS_PUSH_USER);
+        localStorage.removeItem(LS_CLIENTS);
+      } catch (_) {}
+      state.clients = [];
+      renderClients([]);
+      el.notiCard.classList.add('pwa-hidden');
+      await sendPushStatusToApp();
+    }
+
+    async function handleUpdatePushPrefs(newPrefs) {
+      const merged = {
+        transactional: true,
+        marketing: Boolean(newPrefs && newPrefs.marketing)
+      };
+      safeWriteJson(LS_LANE_PREFS, merged);
+      if (el.marketingOptIn) el.marketingOptIn.checked = merged.marketing;
+      try {
+        const sub = await getExistingSubscription();
+        if (sub) {
+          await syncSubscriptionToBridge(sub, merged);
+          showToast('Đã cập nhật tùy chọn thông báo.', 'ok');
+        }
+      } catch (_) {
+        showToast('Chưa lưu được tùy chọn thông báo. Bạn vui lòng thử lại.', 'error');
+      }
+      await sendPushStatusToApp();
+    }
+
+    /* ================= PostMessage Listener ================= */
+
+    window.addEventListener('message', async function (event) {
+      if (!isAllowedOrigin(event.origin)) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object' || !msg.type) return;
+
+      switch (msg.type) {
+        case 'TDCM_PWA_SESSION_READY': {
+          state.sessionReady = true;
+          const p = msg.payload || msg;
+          if (p.userId) state.session.userId = String(p.userId);
+          if (p.role) state.session.role = String(p.role);
+          if (p.pushConfig && typeof p.pushConfig === 'object') {
+            if (p.pushConfig.bridgePublicUrl) {
+              state.session.bridgePublicUrl = String(p.pushConfig.bridgePublicUrl);
+            }
+            if (p.pushConfig.sessionPushAuth) {
+              state.session.sessionPushAuth = String(p.pushConfig.sessionPushAuth);
+            }
+          }
+          if (state.session.userId) {
+            safeWriteJson(LS_PUSH_USER, { userId: state.session.userId, role: state.session.role });
+          }
+
+          if (Array.isArray(p.clients)) {
+            state.clients = p.clients;
+            safeWriteJson(LS_CLIENTS, p.clients);
+            renderClients(p.clients);
+          }
+
+          if (state.pendingApprovalOpen) {
+            state.pendingApprovalOpen = false;
+            postToApp({ type: 'TDCM_PWA_OPEN_APPROVALS' });
+          }
+
+          await flushOfflineQueue();
+          await sendPushStatusToApp();
+
+          if (shouldAutoPromptPush()) {
+            setTimeout(function () {
+              if (state.sessionReady && el.notiCard.classList.contains('pwa-hidden')) {
+                openNotiPromptCard(false);
+              }
+            }, 1200);
+          }
+          break;
+        }
+
+        case 'TDCM_PWA_CAPTURE_RESULT': {
+          const reqId = msg.requestId || (msg.payload && msg.payload.requestId) || '';
+          const result = {
+            ok: Boolean(msg.ok !== undefined ? msg.ok : (msg.payload && msg.payload.ok)),
+            message: msg.message || (msg.payload && msg.payload.message) || ''
+          };
+          if (reqId && state.pendingRequests.has(reqId)) {
+            const resolver = state.pendingRequests.get(reqId);
+            state.pendingRequests.delete(reqId);
+            resolver(result);
+          }
+          break;
+        }
+
+        case 'TDCM_PWA_LOGOUT': {
+          await handleLogoutUnsubscribe();
+          break;
+        }
+
+        case 'TDCM_PWA_GET_PUSH_STATUS': {
+          await sendPushStatusToApp();
+          break;
+        }
+
+        case 'TDCM_PWA_TRIGGER_PUSH_PROMPT': {
+          openNotiPromptCard(true);
+          break;
+        }
+
+        case 'TDCM_PWA_UPDATE_PUSH_PREFS': {
+          const prefs = msg.lanePrefs || (msg.payload && msg.payload.lanePrefs) || msg.payload || {};
+          await handleUpdatePushPrefs(prefs);
+          break;
+        }
+      }
+    });
+
+    /* ================= Install Prompt ================= */
+
+    async function triggerInstallPrompt() {
+      const promptEvent = state.deferredInstallPrompt;
+      if (!promptEvent) {
+        if (isIosDevice() && !isStandaloneMode()) {
+          el.iosModal.classList.remove('pwa-hidden');
+        }
+        return;
+      }
+      promptEvent.prompt();
+      try {
+        await promptEvent.userChoice;
+      } catch (_) {}
+      state.deferredInstallPrompt = null;
+      el.installPill.classList.add('pwa-hidden');
+      el.drawerInstallBtn.classList.add('pwa-hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      if (!isStandaloneMode()) {
+        el.installPill.classList.remove('pwa-hidden');
+        el.drawerInstallBtn.classList.remove('pwa-hidden');
+      }
+    });
+
+    window.addEventListener('appinstalled', function () {
+      state.deferredInstallPrompt = null;
+      el.installPill.classList.add('pwa-hidden');
+      el.drawerInstallBtn.classList.add('pwa-hidden');
+      showToast('Đã cài TDCM App lên màn hình chính!', 'ok');
+    });
+
+    /* ================= Event Wiring ================= */
+
+    el.fab.addEventListener('click', openDrawer);
+    el.closeDrawerBtn.addEventListener('click', closeDrawer);
+    el.drawer.addEventListener('click', function (e) {
+      if (e.target === el.drawer) closeDrawer();
+    });
+
+    el.drawerBellBtn.addEventListener('click', function () {
+      closeDrawer();
+      openNotiPromptCard(true);
+    });
+
+    el.installPill.addEventListener('click', triggerInstallPrompt);
+    el.drawerInstallBtn.addEventListener('click', triggerInstallPrompt);
+
+    el.recToggleBtn.addEventListener('click', toggleRecording);
+    el.recRedoBtn.addEventListener('click', function () {
+      clearRecordedAudio();
+      startRecording();
+    });
+    el.recClearBtn.addEventListener('click', clearRecordedAudio);
+
+    el.imgFileInput.addEventListener('change', function () {
+      handleAddImageFiles(el.imgFileInput.files);
+      el.imgFileInput.value = '';
+    });
+
+    document.addEventListener('paste', function (e) {
+      if (!el.drawer.classList.contains('is-open')) return;
+      const items = (e.clipboardData && e.clipboardData.items) ? Array.from(e.clipboardData.items) : [];
+      const imgFiles = [];
+      items.forEach(function (item) {
+        if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) imgFiles.push(file);
+        }
+      });
+      if (imgFiles.length) {
+        handleAddImageFiles(imgFiles);
+      }
+    });
+
+    el.submitBtn.addEventListener('click', handleSubmitCapture);
+    el.retryQueueBtn.addEventListener('click', function () {
+      flushOfflineQueue();
+    });
+
+    el.openIdeasBtn.addEventListener('click', function () {
+      postToApp({ type: 'TDCM_PWA_OPEN_IDEAS' });
+      closeDrawer();
+    });
+
+    el.notiEnableBtn.addEventListener('click', handleEnablePush);
+    el.notiLaterBtn.addEventListener('click', function () {
+      try { localStorage.setItem(LS_NOTI_DISMISSED, String(Date.now())); } catch (_) {}
+      el.notiCard.classList.add('pwa-hidden');
+    });
+
+    function closeIosModal() {
+      el.iosModal.classList.add('pwa-hidden');
+    }
+    el.iosCloseBtn.addEventListener('click', closeIosModal);
+    el.iosDoneBtn.addEventListener('click', closeIosModal);
+    el.iosModal.addEventListener('click', function (e) {
+      if (e.target === el.iosModal) closeIosModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (!el.iosModal.classList.contains('pwa-hidden')) {
+          closeIosModal();
+        } else if (el.drawer.classList.contains('is-open')) {
+          closeDrawer();
+        }
+      }
+    });
+
+    window.addEventListener('online', function () {
+      flushOfflineQueue();
+    });
+
+    /* ================= Boot ================= */
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+      });
+    }
+
+    loadCachedClients();
+    refreshOfflineQueueUI();
+    initAppFrame();
+
+    if (quickAction === 'note') {
+      openDrawer();
+    }
+  })();
+  </script>
+</body>
+</html>
