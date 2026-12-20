@@ -1121,6 +1121,7 @@
     const LS_NOTI_DISMISSED = 'tdcm_pwa_noti_dismissed_at_v1';
     const LS_LANE_PREFS = 'tdcm_pwa_lane_prefs_v1';
     const LS_PUSH_USER = 'tdcm_pwa_push_user_v1';
+    const LS_PWA_INSTALLED = 'tdcm_pwa_installed_v1';
     const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
     const IDB_NAME = 'tdcm_pwa_offline_captures';
@@ -1143,6 +1144,7 @@
       session: {
         userId: '',
         role: '',
+        pwaInstalled: false,
         bridgePublicUrl: DEFAULT_BRIDGE_URL,
         sessionPushAuth: ''
       },
@@ -1311,8 +1313,34 @@
       }
     }
 
+    function isCachedInstallForCurrentUser() {
+      const cached = safeReadJson(LS_PWA_INSTALLED, null);
+      if (!cached || cached.installed !== true) return false;
+      const curUid = String(state.session.userId || '').trim().toUpperCase();
+      const cachedUid = String(cached.userId || '').trim().toUpperCase();
+      if (!curUid) return true;
+      return !cachedUid || cachedUid === curUid;
+    }
+
+    function markPwaInstalledPersist(platform) {
+      state.session.pwaInstalled = true;
+      safeWriteJson(LS_PWA_INSTALLED, {
+        installed: true,
+        userId: String(state.session.userId || '').trim(),
+        platform: String(platform || 'pwa'),
+        at: new Date().toISOString()
+      });
+      syncInstallControlsVisibility();
+      if (state.sessionReady) {
+        postToApp({
+          type: 'TDCM_PWA_MARK_INSTALLED',
+          payload: { platform: String(platform || 'pwa') }
+        });
+      }
+    }
+
     function syncInstallControlsVisibility() {
-      const show = !isStandaloneMode();
+      const show = !isStandaloneMode() && !state.session.pwaInstalled && !isCachedInstallForCurrentUser();
       if (el.installPill) el.installPill.classList.toggle('pwa-hidden', !show);
       if (el.drawerInstallBtn) el.drawerInstallBtn.classList.toggle('pwa-hidden', !show);
     }
@@ -2264,6 +2292,7 @@
       state.sessionReady = false;
       state.session.userId = '';
       state.session.role = '';
+      state.session.pwaInstalled = false;
       state.session.sessionPushAuth = '';
       try {
         localStorage.removeItem(LS_PUSH_USER);
@@ -2272,6 +2301,7 @@
       state.clients = [];
       renderClients([]);
       syncQuickCaptureVisibility();
+      syncInstallControlsVisibility();
       el.notiCard.classList.add('pwa-hidden');
       await sendPushStatusToApp();
     }
@@ -2331,6 +2361,24 @@
             postToApp({ type: 'TDCM_PWA_OPEN_APPROVALS' });
           }
 
+          const srvInstalled = Boolean(p.pwaInstalled || (p.pushConfig && p.pushConfig.pwaInstalled));
+          state.session.pwaInstalled = srvInstalled;
+          if (srvInstalled) {
+            safeWriteJson(LS_PWA_INSTALLED, {
+              installed: true,
+              userId: String(state.session.userId || '').trim(),
+              platform: 'backend_sync',
+              at: new Date().toISOString()
+            });
+          } else if (isStandaloneMode()) {
+            markPwaInstalledPersist(isIosDevice() ? 'ios_standalone' : 'standalone');
+          } else {
+            const cachedInst = safeReadJson(LS_PWA_INSTALLED, null);
+            if (cachedInst && cachedInst.installed === true && (!cachedInst.userId || String(cachedInst.userId).toUpperCase() === String(state.session.userId || '').toUpperCase())) {
+              try { localStorage.removeItem(LS_PWA_INSTALLED); } catch (_) {}
+            }
+          }
+          syncInstallControlsVisibility();
           syncQuickCaptureVisibility();
           if (state.pendingNoteOpen) {
             state.pendingNoteOpen = false;
@@ -2413,7 +2461,7 @@
 
     window.addEventListener('appinstalled', function () {
       state.deferredInstallPrompt = null;
-      syncInstallControlsVisibility();
+      markPwaInstalledPersist(isIosDevice() ? 'ios' : 'chrome_install');
       showToast('Đã cài TDCM App lên màn hình chính!', 'ok');
     });
 
