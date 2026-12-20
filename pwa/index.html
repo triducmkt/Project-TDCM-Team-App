@@ -955,9 +955,9 @@
   <!-- Floating Quick Controls -->
   <div class="pwa-fab-group">
     <button id="pwaInstallPill" type="button" class="pwa-install-pill pwa-hidden">
-      📲 Cài lên máy
+      📲 Cài ứng dụng
     </button>
-    <button id="pwaQuickFab" type="button" class="pwa-fab" aria-label="Ghi nhanh ý tưởng" title="Ghi nhanh ý tưởng">
+    <button id="pwaQuickFab" type="button" class="pwa-fab pwa-hidden" aria-label="Ghi nhanh ý tưởng" title="Ghi nhanh ý tưởng">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="9" y="2" width="6" height="12" rx="3"></rect>
         <path d="M5 10a7 7 0 0 0 14 0"></path>
@@ -1138,6 +1138,7 @@
       frameLoaded: false,
       sessionReady: false,
       pendingApprovalOpen: quickAction === 'approval',
+      pendingNoteOpen: quickAction === 'note',
       deferredInstallPrompt: null,
       session: {
         userId: '',
@@ -1209,6 +1210,8 @@
       notiLaterBtn: document.getElementById('pwaNotiLaterBtn'),
       notiLocalMsg: document.getElementById('pwaNotiLocalMsg'),
       iosModal: document.getElementById('pwaIosGuideModal'),
+      iosTitle: document.getElementById('pwaIosGuideTitle'),
+      iosBody: document.querySelector('#pwaIosGuideModal .pwa-modal-body'),
       iosCloseBtn: document.getElementById('pwaIosGuideCloseBtn'),
       iosDoneBtn: document.getElementById('pwaIosGuideDoneBtn'),
       toast: document.getElementById('pwaToast')
@@ -1286,6 +1289,71 @@
       return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
     }
 
+    function isManagerRole(roleStr) {
+      const norm = String(roleStr || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .toLowerCase()
+        .trim();
+      return norm === 'quan ly';
+    }
+
+    function canUseQuickCapture() {
+      return Boolean(state.sessionReady && isManagerRole(state.session.role));
+    }
+
+    function syncQuickCaptureVisibility() {
+      const allowed = canUseQuickCapture();
+      if (el.fab) el.fab.classList.toggle('pwa-hidden', !allowed);
+      if (!allowed && el.drawer && el.drawer.classList.contains('is-open')) {
+        closeDrawer();
+      }
+    }
+
+    function syncInstallControlsVisibility() {
+      const show = !isStandaloneMode();
+      if (el.installPill) el.installPill.classList.toggle('pwa-hidden', !show);
+      if (el.drawerInstallBtn) el.drawerInstallBtn.classList.toggle('pwa-hidden', !show);
+    }
+
+    function openInstallGuideModal(mode) {
+      const cfg = {
+        ios: {
+          title: 'Cài TDCM App lên iPhone / iPad',
+          steps: [
+            'Bấm nút <strong>Chia sẻ (↑)</strong> ở thanh dưới cùng của Safari.',
+            'Cuộn xuống và chọn <strong>“Thêm vào Màn hình chính”</strong>.',
+            'Bấm <strong>Thêm</strong> để tạo icon ứng dụng dùng ngay.'
+          ]
+        },
+        chrome: {
+          title: 'Cài TDCM App lên màn hình chính',
+          steps: [
+            'Chạm biểu tượng <strong>⋮ (3 chấm)</strong> ở góc trên phải Chrome.',
+            'Chọn <strong>“Cài đặt ứng dụng”</strong> hoặc <strong>“Thêm vào Màn hình chính”</strong>.',
+            'Bấm <strong>Cài đặt</strong> để tạo icon ứng dụng dùng ngay.'
+          ]
+        },
+        ios_noti: {
+          title: 'Bật thông báo trên iPhone / iPad',
+          steps: [
+            'Bấm nút <strong>Chia sẻ (↑)</strong> ở thanh dưới cùng của Safari.',
+            'Cuộn xuống và chọn <strong>“Thêm vào Màn hình chính”</strong>.',
+            'Mở ứng dụng từ icon ngoài màn hình chính rồi bấm <strong>Bật thông báo</strong>.'
+          ]
+        }
+      }[mode] || null;
+      if (cfg && el.iosTitle && el.iosBody) {
+        el.iosTitle.textContent = cfg.title;
+        const stepEls = el.iosBody.querySelectorAll('.pwa-ios-text');
+        for (let i = 0; i < stepEls.length && i < cfg.steps.length; i++) {
+          stepEls[i].innerHTML = cfg.steps[i];
+        }
+      }
+      el.iosModal.classList.remove('pwa-hidden');
+    }
+
     function getBridgeBaseUrl() {
       const raw = (state.session.bridgePublicUrl || DEFAULT_BRIDGE_URL).trim();
       return raw.replace(/\/+$/, '');
@@ -1348,6 +1416,7 @@
     /* ================= Drawer Controls ================= */
 
     function openDrawer() {
+      if (!canUseQuickCapture()) return;
       el.drawer.classList.add('is-open');
       refreshOfflineQueueUI();
     }
@@ -2051,7 +2120,7 @@
 
     function openNotiPromptCard(force) {
       if (isIosDevice() && !isStandaloneMode() && force) {
-        el.iosModal.classList.remove('pwa-hidden');
+        openInstallGuideModal('ios_noti');
         return;
       }
       const prefs = getLanePrefs();
@@ -2097,7 +2166,7 @@
 
       if (isIosDevice() && !isStandaloneMode()) {
         el.notiCard.classList.add('pwa-hidden');
-        el.iosModal.classList.remove('pwa-hidden');
+        openInstallGuideModal('ios_noti');
         return;
       }
 
@@ -2202,6 +2271,7 @@
       } catch (_) {}
       state.clients = [];
       renderClients([]);
+      syncQuickCaptureVisibility();
       el.notiCard.classList.add('pwa-hidden');
       await sendPushStatusToApp();
     }
@@ -2261,6 +2331,12 @@
             postToApp({ type: 'TDCM_PWA_OPEN_APPROVALS' });
           }
 
+          syncQuickCaptureVisibility();
+          if (state.pendingNoteOpen) {
+            state.pendingNoteOpen = false;
+            if (canUseQuickCapture()) openDrawer();
+          }
+
           await flushOfflineQueue();
           await sendPushStatusToApp();
 
@@ -2316,8 +2392,8 @@
     async function triggerInstallPrompt() {
       const promptEvent = state.deferredInstallPrompt;
       if (!promptEvent) {
-        if (isIosDevice() && !isStandaloneMode()) {
-          el.iosModal.classList.remove('pwa-hidden');
+        if (!isStandaloneMode()) {
+          openInstallGuideModal(isIosDevice() ? 'ios' : 'chrome');
         }
         return;
       }
@@ -2326,23 +2402,18 @@
         await promptEvent.userChoice;
       } catch (_) {}
       state.deferredInstallPrompt = null;
-      el.installPill.classList.add('pwa-hidden');
-      el.drawerInstallBtn.classList.add('pwa-hidden');
+      syncInstallControlsVisibility();
     }
 
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       state.deferredInstallPrompt = e;
-      if (!isStandaloneMode()) {
-        el.installPill.classList.remove('pwa-hidden');
-        el.drawerInstallBtn.classList.remove('pwa-hidden');
-      }
+      syncInstallControlsVisibility();
     });
 
     window.addEventListener('appinstalled', function () {
       state.deferredInstallPrompt = null;
-      el.installPill.classList.add('pwa-hidden');
-      el.drawerInstallBtn.classList.add('pwa-hidden');
+      syncInstallControlsVisibility();
       showToast('Đã cài TDCM App lên màn hình chính!', 'ok');
     });
 
@@ -2454,11 +2525,9 @@
 
     loadCachedClients();
     refreshOfflineQueueUI();
+    syncQuickCaptureVisibility();
+    syncInstallControlsVisibility();
     initAppFrame();
-
-    if (quickAction === 'note') {
-      openDrawer();
-    }
   })();
   </script>
 </body>
