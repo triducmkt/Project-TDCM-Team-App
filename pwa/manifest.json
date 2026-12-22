@@ -31,18 +31,6 @@
   ],
   "shortcuts": [
     {
-      "name": "Trợ lý Giọng nói Live",
-      "short_name": "Nói Live",
-      "url": "/?quick=voice&autostart=1",
-      "icons": [
-        {
-          "src": "/icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "Ghi ý tưởng 1 chạm",
       "short_name": "Ghi nhanh",
       "url": "/?quick=note",
