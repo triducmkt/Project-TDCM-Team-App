@@ -1,7 +1,7 @@
 /* TDCM App Service Worker — Static Shell + Web Push Only */
 'use strict';
 
-const SHELL_CACHE = 'tdcm-pwa-shell-v1';
+const SHELL_CACHE = 'tdcm-pwa-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -80,7 +80,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never cache external GAS, googleusercontent, Javis/ROG, or /api/* requests
+  // Never cache external GAS, googleusercontent, Javis/ROG, /api/*, or /api/voice/* requests
   if (isBypassHostOrPath(url)) return;
 
   // Only handle same-origin shell assets
