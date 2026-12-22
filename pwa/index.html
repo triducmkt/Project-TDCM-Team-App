@@ -1425,6 +1425,19 @@
     .pwa-voice-confirm-btns {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pwa-voice-confirm-btns .pwa-btn-primary,
+    .pwa-voice-confirm-btns .pwa-ghost-btn {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 110px;
+      min-height: 44px;
+      font-size: 14px;
+      padding: 10px 12px;
+      text-align: center;
+      justify-content: center;
     }
 
     /* Bottom Control Dock */
@@ -2182,8 +2195,8 @@
         <p id="pwaVoiceConfirmTitle" class="pwa-voice-confirm-title">Cần xác nhận trước khi thực hiện</p>
         <p id="pwaVoiceConfirmDesc" class="pwa-voice-confirm-desc"></p>
         <div class="pwa-voice-confirm-btns">
-          <button id="pwaVoiceConfirmYesBtn" type="button" class="pwa-btn-primary" style="min-height:44px; font-size:14px;">Xác nhận</button>
-          <button id="pwaVoiceConfirmNoBtn" type="button" class="pwa-ghost-btn" style="min-height:44px; font-size:14px;">Hủy</button>
+          <button id="pwaVoiceConfirmYesBtn" type="button" class="pwa-btn-primary">Xác nhận</button>
+          <button id="pwaVoiceConfirmNoBtn" type="button" class="pwa-ghost-btn">Hủy</button>
         </div>
       </div>
     </main>
@@ -2361,12 +2374,12 @@
 
     const VOICE_PERM_DEFS = [
       { key: 'voice_widget_access', label: 'Hiện nút Micro nổi' },
-      { key: 'quick_capture_record', label: 'Ghi âm nhanh & đính ảnh' },
+      { key: 'quick_idea_capture', label: 'Ghi âm nhanh & Lưu Sổ Ý Tưởng' },
       { key: 'live_voice_chatbot', label: 'Trò chuyện giọng nói trực tiếp' },
-      { key: 'voice_app_control', label: 'Điều khiển app bằng giọng nói' },
-      { key: 'voice_sensitive_confirm', label: 'Xác nhận thao tác nhạy cảm' },
-      { key: 'voice_idea_auto_route', label: 'Tự phân loại sau khi ghi âm' },
-      { key: 'voice_install_guide', label: 'Gợi ý cài nút Micro' },
+      { key: 'tdcm_app_read_nav', label: 'Mở trang & tra cứu App' },
+      { key: 'tdcm_app_write_exec', label: 'Tạo/sửa Task & ghi chú' },
+      { key: 'tdcm_sensitive_actions', label: 'Thao tác nhạy cảm (hỏi xác nhận)' },
+      { key: 'android_phone_control', label: 'Điều khiển điện thoại Samsung' },
       { key: 'voice_settings_admin', label: 'Quản trị kết nối & phân quyền' }
     ];
     const VOICE_APP_SCOPES = [
@@ -2430,12 +2443,7 @@
         permissions: {
           roles: {
             'Quản lý': buildDefaultVoicePerms(true),
-            'Admin': Object.assign(buildDefaultVoicePerms(false), {
-              voice_widget_access: true,
-              quick_capture_record: true,
-              live_voice_chatbot: true,
-              voice_install_guide: true
-            }),
+            'Admin': buildDefaultVoicePerms(false),
             'Freelancer': buildDefaultVoicePerms(false)
           },
           userOverrides: {}
@@ -3966,6 +3974,59 @@
           break;
         }
 
+        case 'TDCM_VOICE_RPC_RESULT': {
+          const reqId = msg.requestId || (msg.payload && msg.payload.requestId) || '';
+          const act = String(msg.action || (msg.payload && msg.payload.action) || '').trim();
+          const resObj = (msg.result && typeof msg.result === 'object') ? msg.result : msg;
+          const okFlag = Boolean(msg.ok !== undefined ? msg.ok : (resObj && (resObj.ok === true || resObj.success === true)));
+          if (act === 'TDCM_VOICE_GET_SETTINGS' && okFlag && resObj) {
+            const rbac = resObj.rbac || (resObj.settings && resObj.settings.permissions) || null;
+            const multi = resObj.multiApp || null;
+            const mapped = {};
+            if (rbac && typeof rbac === 'object') {
+              mapped.permissions = {
+                roles: rbac.roleDefaults || rbac.roles || {},
+                userOverrides: rbac.userOverrides || {}
+              };
+            }
+            if (multi && typeof multi === 'object') {
+              if (Array.isArray(multi.connectedApps)) {
+                const appsObj = {};
+                multi.connectedApps.forEach(function (a) {
+                  if (!a || !a.appId) return;
+                  const idLow = String(a.appId).toLowerCase();
+                  const sc = a.scopes || {};
+                  appsObj[idLow] = {
+                    enabled: Boolean(a.enabled),
+                    url: String(a.baseUrl || ''),
+                    scopes: {
+                      all: Boolean(sc.ALL !== undefined ? sc.ALL : sc.all),
+                      department: Boolean(sc.DEPARTMENT !== undefined ? sc.DEPARTMENT : sc.department),
+                      staff: Boolean(sc.USER !== undefined ? sc.USER : sc.staff),
+                      reports: Boolean(sc.REPORT !== undefined ? sc.REPORT : sc.reports),
+                      metrics: Boolean(sc.METRIC !== undefined ? sc.METRIC : sc.metrics)
+                    }
+                  };
+                });
+                mapped.apps = appsObj;
+              }
+              if (multi.autoRouteConfidence !== undefined) {
+                mapped.triage = Object.assign({}, state.voice.settings.triage, {
+                  confidenceThreshold: Number(multi.autoRouteConfidence) || 0.85
+                });
+              }
+            }
+            applyVoiceSettingsData(mapped);
+            safeWriteJson(LS_VOICE_SETTINGS, state.voice.settings);
+          }
+          if (reqId && state.pendingRequests.has(reqId)) {
+            const resolver = state.pendingRequests.get(reqId);
+            state.pendingRequests.delete(reqId);
+            resolver({ ok: okFlag, action: act, result: resObj, settings: state.voice.settings, message: (resObj && resObj.message) || '' });
+          }
+          break;
+        }
+
         case 'TDCM_VOICE_SETTINGS_RESULT': {
           const reqId = msg.requestId || (msg.payload && msg.payload.requestId) || '';
           const payload = msg.settings || (msg.payload && msg.payload.settings) || msg.payload || null;
@@ -4033,7 +4094,11 @@
       if (el.voiceScreen) el.voiceScreen.setAttribute('data-voice-state', validKey);
       if (el.floatingOrb) el.floatingOrb.setAttribute('data-orb-state', validKey);
 
-      const labelText = m.label ? sanitizeVoiceMessage(m.label) : base.label;
+      const baseLabel = m.label ? sanitizeVoiceMessage(m.label) : base.label;
+      const attemptNum = Math.max(1, Math.min(VOICE_MAX_RECONNECT, Number(m.attempt || state.voice.reconnectCount || 1)));
+      const labelText = (validKey === 'RECONNECTING' && !m.label)
+        ? ('Mạng chập chờn, đang tự nối lại (' + attemptNum + '/' + VOICE_MAX_RECONNECT + ')...')
+        : baseLabel;
       if (el.voiceStateLabel) el.voiceStateLabel.textContent = labelText;
       if (el.voiceSubHint) el.voiceSubHint.textContent = m.hint !== undefined ? String(m.hint) : base.hint;
 
@@ -4182,8 +4247,11 @@
         el.voiceConfirmCard.classList.add('pwa-hidden');
         return;
       }
-      el.voiceConfirmDesc.textContent = sanitizeVoiceMessage(info.summary || info.message || 'Bạn có chắc muốn thực hiện thao tác này?');
+      el.voiceConfirmDesc.textContent = sanitizeVoiceMessage(info.summary || info.desc || info.message || 'Bạn có chắc muốn thực hiện thao tác này?');
       el.voiceConfirmCard.classList.remove('pwa-hidden');
+      if (el.voiceTranscript) {
+        el.voiceTranscript.scrollTop = el.voiceTranscript.scrollHeight;
+      }
     }
 
     /* ================= Dual-Color 60fps Wave Canvas Renderer ================= */
@@ -4477,11 +4545,14 @@
     }
 
     function ensureOrbInitialPosition() {
+      const notiOpen = el.notiCard && !el.notiCard.classList.contains('pwa-hidden');
+      const safeBottomOffset = notiOpen ? 290 : 168;
       if (!state.voice.orbPos.initialized) {
-        applyOrbPosition(window.innerWidth - 68, window.innerHeight - 168, 'right');
+        applyOrbPosition(window.innerWidth - 68, Math.max(88, window.innerHeight - safeBottomOffset), 'right');
       } else {
         const snapX = state.voice.orbPos.side === 'left' ? 12 : Math.max(12, window.innerWidth - 68);
-        applyOrbPosition(snapX, state.voice.orbPos.y, state.voice.orbPos.side);
+        const maxY = notiOpen ? Math.max(88, window.innerHeight - 280) : state.voice.orbPos.y;
+        applyOrbPosition(snapX, Math.min(state.voice.orbPos.y, maxY), state.voice.orbPos.side);
       }
     }
 
@@ -4498,6 +4569,7 @@
       state.voice.isMinimized = false;
       ensureVoiceSessionId();
       if (el.floatingOrbWrap) el.floatingOrbWrap.classList.add('pwa-hidden');
+      if (el.fab) el.fab.classList.toggle('pwa-hidden', !hasVoicePerm('voice_widget_access'));
       if (el.voiceScreen) el.voiceScreen.classList.add('is-open');
       ensureWaveLoop();
       if (autoStart) {
@@ -4511,6 +4583,7 @@
       state.voice.isOpen = true;
       state.voice.isMinimized = true;
       if (el.voiceScreen) el.voiceScreen.classList.remove('is-open');
+      if (el.fab) el.fab.classList.add('pwa-hidden');
       if (el.floatingOrbWrap) el.floatingOrbWrap.classList.remove('pwa-hidden');
       ensureOrbInitialPosition();
       if (pillText) showOrbStatusPill(pillText, autoHidePill);
@@ -4524,6 +4597,7 @@
       if (el.floatingOrbWrap) el.floatingOrbWrap.classList.add('pwa-hidden');
       state.voice.isOpen = false;
       state.voice.isMinimized = false;
+      syncQuickCaptureVisibility();
       ensureWaveLoop();
       if (canUseQuickCapture()) openDrawer();
     }
@@ -4540,6 +4614,7 @@
       if (el.voiceScreen) el.voiceScreen.classList.remove('is-open');
       if (el.floatingOrbWrap) el.floatingOrbWrap.classList.add('pwa-hidden');
       if (el.orbStatusPill) el.orbStatusPill.classList.add('pwa-hidden');
+      syncQuickCaptureVisibility();
       setVoiceUiState('READY_IDLE');
       ensureWaveLoop();
     }
