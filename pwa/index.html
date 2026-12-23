@@ -2465,6 +2465,8 @@
 
     const state = {
       frameLoaded: false,
+      appInnerWindow: null,
+      appInnerOrigin: '',
       sessionReady: false,
       pendingApprovalOpen: quickAction === 'approval',
       pendingNoteOpen: quickAction === 'note',
@@ -2480,6 +2482,8 @@
         voicePermissions: buildDefaultVoicePerms(false)
       },
       clients: [],
+      ssotProjects: [],
+      ssotStaff: [],
       // Recorder
       mediaRecorder: null,
       mediaStream: null,
@@ -2786,7 +2790,7 @@
       const canLive = hasVoicePerm('live_voice_chatbot');
       const canAdmin = hasVoicePerm('voice_settings_admin');
 
-      if (el.fab) el.fab.classList.toggle('pwa-hidden', !canFab);
+      if (el.fab) el.fab.classList.toggle('pwa-hidden', !canFab || Boolean(state.voice.isMinimized));
       if (el.switchToLiveBtn) el.switchToLiveBtn.classList.toggle('pwa-hidden', !canLive);
       if (el.voiceSettingsBtn) el.voiceSettingsBtn.classList.toggle('pwa-hidden', !canAdmin);
       if (el.drawerSettingsBtn) el.drawerSettingsBtn.classList.toggle('pwa-hidden', !canAdmin);
@@ -2883,9 +2887,9 @@
         desktop: {
           title: 'Ghim Trợ lý Giọng nói trên máy tính',
           steps: [
-            'Bấm biểu tượng <strong>Cài đặt ứng dụng</strong> nằm bên phải thanh địa chỉ Chrome/Edge.',
-            'Xác nhận <strong>“Cài đặt”</strong> để mở ứng dụng thành cửa sổ riêng gọn gàng.',
-            'Mở từ thanh tác vụ và chạm nút <strong>Micro</strong> ở góc dưới để bắt đầu nói.'
+            'Nếu chưa cài: bấm icon <strong>Cài đặt ứng dụng</strong> cuối thanh địa chỉ Chrome/Edge.',
+            'Nếu đã cài và đang mở dạng PWA (không thấy icon cài): nhấp chuột phải icon <strong>TDCM App</strong> trên thanh Taskbar → <strong>Ghim vào thanh tác vụ</strong> (hoặc mở <strong>chrome://apps</strong> → chuột phải TDCM → Tạo lối tắt).',
+            'Lưu ý: lối tắt PWA để mở nhanh app, còn nút <strong>Micro / Nói Live</strong> dùng để ghi nhanh ý tưởng khi đang di chuyển hoặc hỏi số liệu dự án tức thì.'
           ]
         },
         ios_noti: {
@@ -2925,10 +2929,18 @@
 
     function postToApp(message) {
       try {
-        if (el.frame && el.frame.contentWindow) {
-          el.frame.contentWindow.postMessage(message, '*');
+        if (state.appInnerWindow && !state.appInnerWindow.closed && typeof state.appInnerWindow.postMessage === 'function') {
+          state.appInnerWindow.postMessage(message, state.appInnerOrigin || '*');
+          return true;
         }
       } catch (_) {}
+      try {
+        if (el.frame && el.frame.contentWindow) {
+          el.frame.contentWindow.postMessage(message, '*');
+          return true;
+        }
+      } catch (_) {}
+      return false;
     }
 
     function urlBase64ToUint8Array(base64String) {
@@ -2980,25 +2992,77 @@
 
     /* ================= Clients Cache ================= */
 
+    function normProjectTextVi(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'd')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function slugProjectId(str) {
+      const slug = normProjectTextVi(str).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+      return slug || ('proj_' + Date.now());
+    }
+
+    function isDemoProjectLabel(name) {
+      const raw = String(name || '').trim();
+      if (!raw) return false;
+      const norm = normProjectTextVi(raw);
+      if (raw.toUpperCase().indexOf('[DEMO-QC]') !== -1) return true;
+      if (/^\[?demo[\s\-_\]]/i.test(norm)) return true;
+      if (norm === 'nha khoa an tam' || norm === 'spa thao moc zen' || norm === 'go moc viet') return true;
+      return false;
+    }
+
+    function mergeSsotProjectsAndClients(ssotList, clientList) {
+      const merged = [];
+      const seen = new Set();
+      function pushEntry(item, fallbackSource) {
+        if (!item) return;
+        let id = '';
+        let name = '';
+        if (typeof item === 'string') {
+          name = item.trim();
+          id = slugProjectId(name);
+        } else if (typeof item === 'object') {
+          name = String(item.name || item.clientName || item.label || item.projectName || '').trim();
+          id = String(item.id || item.clientId || item.code || slugProjectId(name)).trim();
+          if (!name) name = id;
+        }
+        if (!name || isDemoProjectLabel(name) || isDemoProjectLabel(id)) return;
+        const normKey = normProjectTextVi(name);
+        if (!normKey || seen.has(normKey)) return;
+        seen.add(normKey);
+        merged.push({ id: id, clientId: id, name: name, clientName: name, source: fallbackSource });
+      }
+      (Array.isArray(ssotList) ? ssotList : []).forEach(function (it) { pushEntry(it, 'SSOT_PROJECT'); });
+      (Array.isArray(clientList) ? clientList : []).forEach(function (it) { pushEntry(it, 'IDEA_CLIENT'); });
+      return merged;
+    }
+
     function renderClients(list) {
       const prevVal = el.clientSelect.value;
       el.clientSelect.innerHTML = '';
       const emptyOpt = document.createElement('option');
       emptyOpt.value = '';
-      emptyOpt.textContent = 'Chưa chọn khách hàng';
+      emptyOpt.textContent = 'Chọn dự án / khách hàng';
       el.clientSelect.appendChild(emptyOpt);
 
       (Array.isArray(list) ? list : []).forEach(function (item) {
         let id = '';
         let name = '';
         if (typeof item === 'string') {
-          id = item.trim();
+          id = slugProjectId(item);
           name = item.trim();
         } else if (item && typeof item === 'object') {
           id = String(item.id || item.clientId || item.code || item.name || '').trim();
           name = String(item.name || item.label || item.clientName || id).trim();
         }
-        if (!name) return;
+        if (!name || isDemoProjectLabel(name) || isDemoProjectLabel(id)) return;
         const opt = document.createElement('option');
         opt.value = id;
         opt.textContent = name;
@@ -3014,9 +3078,34 @@
     function loadCachedClients() {
       const cached = safeReadJson(LS_CLIENTS, []);
       if (Array.isArray(cached) && cached.length) {
-        state.clients = cached;
-        renderClients(cached);
+        const cleaned = mergeSsotProjectsAndClients(cached, []);
+        state.clients = cleaned;
+        safeWriteJson(LS_CLIENTS, cleaned);
+        renderClients(cleaned);
       }
+    }
+
+    function syncStaffQuickPicker() {
+      if (!el.vsetOverrideUserInput) return;
+      let dl = document.getElementById('vsetSsotStaffDatalist');
+      if (!dl) {
+        dl = document.createElement('datalist');
+        dl.id = 'vsetSsotStaffDatalist';
+        document.body.appendChild(dl);
+        el.vsetOverrideUserInput.setAttribute('list', 'vsetSsotStaffDatalist');
+      }
+      dl.innerHTML = '';
+      (Array.isArray(state.ssotStaff) ? state.ssotStaff : []).forEach(function (s) {
+        if (!s) return;
+        const uk = (typeof s === 'string') ? s.trim().toUpperCase() : String(s.userKey || '').trim().toUpperCase();
+        const nm = (typeof s === 'string') ? s.trim() : String(s.name || uk).trim();
+        const rl = (typeof s === 'object' && s.role) ? (' (' + s.role + ')') : '';
+        if (!uk) return;
+        const opt = document.createElement('option');
+        opt.value = uk;
+        opt.textContent = nm + rl;
+        dl.appendChild(opt);
+      });
     }
 
     /* ================= Audio Recorder ================= */
@@ -3435,7 +3524,9 @@
       if (count > 0) {
         el.fabBadge.textContent = String(count);
         el.fabBadge.classList.remove('pwa-hidden');
-        el.pendingText.textContent = 'Đã lưu tạm ' + count + ' mục trên máy — sẽ tự gửi khi có mạng';
+        el.pendingText.textContent = navigator.onLine
+          ? ('Đã lưu tạm ' + count + ' mục trên máy — bấm Gửi ngay để đồng bộ')
+          : ('Đã lưu tạm ' + count + ' mục trên máy — sẽ tự gửi khi có mạng');
         el.pendingBanner.classList.remove('pwa-hidden');
       } else {
         el.fabBadge.classList.add('pwa-hidden');
@@ -3517,6 +3608,10 @@
       }
 
       const clientId = (el.clientSelect.value || '').trim();
+      const selectedOpt = (el.clientSelect.selectedIndex >= 0 && el.clientSelect.options[el.clientSelect.selectedIndex])
+        ? el.clientSelect.options[el.clientSelect.selectedIndex]
+        : null;
+      const selectedClientName = (clientId && selectedOpt) ? String(selectedOpt.textContent || '').trim() : '';
       const newClientName = (el.newClientInput.value || '').trim();
       const quickNote = (el.quickNoteInput.value || '').trim();
       const hasAudio = Boolean(state.audioBase64);
@@ -3530,7 +3625,8 @@
       const requestId = makeReqId();
       const payload = {
         clientId: clientId,
-        newClientName: newClientName,
+        clientName: selectedClientName,
+        newClientName: newClientName || selectedClientName,
         quickNote: quickNote,
         audioBase64: state.audioBase64,
         audioMime: state.audioMime,
@@ -3570,8 +3666,11 @@
             await queueAdd({ id: requestId, payload: payload });
             await refreshOfflineQueueUI();
             resetCaptureForm();
-            showAlert(el.captureAlert, 'Đã lưu tạm trên máy — sẽ tự gửi khi có mạng.', 'warn');
-            showToast('Kết nối chậm — đã lưu tạm trên máy', '');
+            const msgTimeout = navigator.onLine
+              ? 'Máy chủ phản hồi chậm — đã lưu tạm trên máy, bạn bấm Gửi ngay để đồng bộ lại.'
+              : 'Đã lưu tạm trên máy — sẽ tự gửi khi có mạng.';
+            showAlert(el.captureAlert, msgTimeout, 'warn');
+            showToast(navigator.onLine ? 'Máy chủ phản hồi chậm — đã lưu tạm' : 'Đã lưu tạm trên máy', '');
           } catch (_) {
             showAlert(el.captureAlert, 'Kết nối chưa ổn định. Dữ liệu vẫn đang giữ nguyên, bạn vui lòng bấm lưu lại.', 'error');
           }
@@ -3859,6 +3958,11 @@
       if (!isAllowedOrigin(event.origin)) return;
       const msg = event.data;
       if (!msg || typeof msg !== 'object' || !msg.type) return;
+      const firstInnerConnect = !state.appInnerWindow && event.source && event.source !== window && (String(msg.type).indexOf('TDCM_PWA_') === 0 || String(msg.type).indexOf('TDCM_VOICE_') === 0);
+      if (event.source && event.source !== window && (String(msg.type).indexOf('TDCM_PWA_') === 0 || String(msg.type).indexOf('TDCM_VOICE_') === 0)) {
+        state.appInnerWindow = event.source;
+        state.appInnerOrigin = event.origin || '*';
+      }
 
       switch (msg.type) {
         case 'TDCM_PWA_SESSION_READY': {
@@ -3878,10 +3982,21 @@
             safeWriteJson(LS_PUSH_USER, { userId: state.session.userId, role: state.session.role });
           }
 
-          if (Array.isArray(p.clients)) {
-            state.clients = p.clients;
-            safeWriteJson(LS_CLIENTS, p.clients);
-            renderClients(p.clients);
+          if (Array.isArray(p.ssotProjects)) {
+            state.ssotProjects = p.ssotProjects;
+          }
+          if (Array.isArray(p.ssotStaff)) {
+            state.ssotStaff = p.ssotStaff;
+            syncStaffQuickPicker();
+          }
+          if (Array.isArray(p.ssotProjects) || Array.isArray(p.clients)) {
+            const mergedList = mergeSsotProjectsAndClients(
+              Array.isArray(p.ssotProjects) ? p.ssotProjects : state.ssotProjects,
+              Array.isArray(p.clients) ? p.clients : []
+            );
+            state.clients = mergedList;
+            safeWriteJson(LS_CLIENTS, mergedList);
+            renderClients(mergedList);
           }
 
           if (state.pendingApprovalOpen) {
@@ -3935,6 +4050,22 @@
                 openNotiPromptCard(false);
               }
             }, 1200);
+          }
+          break;
+        }
+
+        case 'TDCM_PWA_SSOT_SYNC': {
+          const sp = msg.payload || msg;
+          if (Array.isArray(sp.projects) && sp.projects.length) {
+            state.ssotProjects = sp.projects;
+            const mergedSync = mergeSsotProjectsAndClients(sp.projects, state.clients);
+            state.clients = mergedSync;
+            safeWriteJson(LS_CLIENTS, mergedSync);
+            renderClients(mergedSync);
+          }
+          if (Array.isArray(sp.assignees) && sp.assignees.length) {
+            state.ssotStaff = sp.assignees;
+            syncStaffQuickPicker();
           }
           break;
         }
@@ -4054,6 +4185,9 @@
           }
           break;
         }
+      }
+      if (firstInnerConnect && msg.type !== 'TDCM_PWA_SESSION_READY') {
+        await flushOfflineQueue();
       }
     });
 
@@ -4546,12 +4680,18 @@
 
     function ensureOrbInitialPosition() {
       const notiOpen = el.notiCard && !el.notiCard.classList.contains('pwa-hidden');
-      const safeBottomOffset = notiOpen ? 290 : 168;
+      let safeBottomOffset = notiOpen ? 290 : 168;
+      if (notiOpen && typeof el.notiCard.getBoundingClientRect === 'function') {
+        const rect = el.notiCard.getBoundingClientRect();
+        if (rect && rect.top > 0) {
+          safeBottomOffset = Math.max(safeBottomOffset, Math.round(window.innerHeight - rect.top + 72));
+        }
+      }
       if (!state.voice.orbPos.initialized) {
         applyOrbPosition(window.innerWidth - 68, Math.max(88, window.innerHeight - safeBottomOffset), 'right');
       } else {
         const snapX = state.voice.orbPos.side === 'left' ? 12 : Math.max(12, window.innerWidth - 68);
-        const maxY = notiOpen ? Math.max(88, window.innerHeight - 280) : state.voice.orbPos.y;
+        const maxY = notiOpen ? Math.max(88, window.innerHeight - safeBottomOffset) : state.voice.orbPos.y;
         applyOrbPosition(snapX, Math.min(state.voice.orbPos.y, maxY), state.voice.orbPos.side);
       }
     }
@@ -5517,7 +5657,12 @@
           fabVisible: el.fab ? !el.fab.classList.contains('pwa-hidden') : false,
           switchToLiveVisible: el.switchToLiveBtn ? !el.switchToLiveBtn.classList.contains('pwa-hidden') : false,
           settingsBtnVisible: el.voiceSettingsBtn ? !el.voiceSettingsBtn.classList.contains('pwa-hidden') : false,
-          micGuideVisible: el.micGuideBanner ? !el.micGuideBanner.classList.contains('pwa-hidden') : false
+          micGuideVisible: el.micGuideBanner ? !el.micGuideBanner.classList.contains('pwa-hidden') : false,
+          appInnerConnected: Boolean(state.appInnerWindow),
+          appInnerOrigin: state.appInnerOrigin || '',
+          ssotProjectsCount: Array.isArray(state.ssotProjects) ? state.ssotProjects.length : 0,
+          ssotStaffCount: Array.isArray(state.ssotStaff) ? state.ssotStaff.length : 0,
+          clientsCount: Array.isArray(state.clients) ? state.clients.length : 0
         };
       }
     };
